@@ -13,8 +13,9 @@ module Pixie
         self
       end
 
-      def run(end_time)
-        while (t = Time.now) < end_time
+      # Run the effects until end_time, or forever when it is nil.
+      def run(end_time = nil)
+        while (t = Time.now) && (end_time.nil? || t < end_time)
           stack
             .select { |effect| effect.update?(t) }
             .each   { |effect| effect.update(pixels); effect.post_update(t) }

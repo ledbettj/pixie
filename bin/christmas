@@ -6,7 +6,7 @@ require "pixie"
 require 'optparse'
 
 this = File.basename(__FILE__)
-options = { count: 50 }
+options = { count: 350 }
 
 OptionParser.new do |opts|
   opts.banner = "Usage: #{this} [options]"
@@ -21,15 +21,19 @@ puts "Launching #{this} with #{options}"
 p = Pixie::Pixie.new(Pixie::WS2811_STRIP_RGB, options[:count])
 driver = Pixie::Effects::Driver.new(p)
 
-driver
-  .append(Pixie::Effects::Pulse, color: 'hsl(100, 100%, 50%)', lum_step: 0.02)
-  .append(Pixie::Effects::Wave, color: 'hsl(0, 100%, 60%)', start: 4)
-  .append(Pixie::Effects::Wave, color: 'hsl(0, 100%, 60%)', start: 20)
-  .append(Pixie::Effects::Wave, color: 'hsl(0, 100%, 60%)', start: 36)
-  .append(Pixie::Effects::Sparkle, color: nil, interval: 0.25, count: 8)
+# Scale the effects to the strand: one red wave per ~50 LEDs, evenly spaced,
+# and about 1 in 6 LEDs sparkling each tick.
+waves    = (options[:count] / 50.0).ceil
+sparkles = [options[:count] / 6, 1].max
+
+driver.append(Pixie::Effects::Pulse, color: 'hsl(100, 100%, 50%)', lum_step: 0.02)
+waves.times do |i|
+  driver.append(Pixie::Effects::Wave, color: 'hsl(0, 100%, 60%)', start: 4 + (i * options[:count] / waves))
+end
+driver.append(Pixie::Effects::Sparkle, color: nil, interval: 0.25, count: sparkles)
 
 begin
-  driver.run(Time.now + 30)
+  driver.run
 rescue Interrupt
 ensure
   p.clear
